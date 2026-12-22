@@ -1,0 +1,19 @@
+# Netlify config for the static frontend.
+# Set publish to "frontend". No build command is needed.
+[build]
+  publish = "frontend"
+
+# Proxy /api/* to the Flask backend. Replace the host with your tunnel hostname.
+# Status 200 makes Netlify proxy the request (not redirect the browser),
+# so the browser keeps one origin and session cookies stay first-party.
+[[redirects]]
+  from = "/api/*"
+  to = "https://YOUR-TUNNEL-HOSTNAME.trycloudflare.com/api/:splat"
+  status = 200
+  force = true
+
+# Same fallback as the local nginx config.
+[[redirects]]
+  from = "/*"
+  to = "/login.html"
+  status = 200

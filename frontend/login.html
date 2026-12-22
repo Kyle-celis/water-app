@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Water Refilling App</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-size: 16px; }
+        .container { max-width: 420px; background: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 2px solid #e8ecf1; width: 100%; }
+        h1 { color: #2c3e50; text-align: center; font-size: 30px; margin-bottom: 8px; }
+        h2 { color: #7f8c8d; text-align: center; font-weight: normal; font-size: 18px; margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin-top: 12px; color: #333; font-size: 16px; }
+        input { width: 100%; padding: 12px; margin: 5px 0 8px; background: #f7f9fc; border: 2px solid #d1d5db; border-radius: 8px; color: #333; font-size: 18px; box-sizing: border-box; }
+        button { width: 100%; padding: 14px; background: #2c3e50; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 20px; font-weight: bold; margin-top: 8px; }
+        button:hover { background: #1a2a3a; }
+        .error { color: #dc3545; margin: 10px 0; text-align: center; font-size: 16px; }
+        .info { color: #999; font-size: 14px; text-align: center; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Water Refilling App</h1>
+        <h2>Login</h2>
+        <div id="message"></div>
+        <form id="loginForm">
+            <label for="username">Username</label>
+            <input type="text" id="username" placeholder="Enter username" required>
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="Enter password" required>
+            <button type="submit">Login</button>
+        </form>
+        <p class="info">Default: admin / admin123</p>
+    </div>
+    <script>
+        checkAuth();
+
+        window.addEventListener('pageshow', function(event) {
+            if (event.persisted) {
+                checkAuth();
+            }
+        });
+
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth', { credentials: 'include' });
+                const data = await res.json();
+                if (data.authenticated) {
+                    window.location.replace('/dashboard.html');
+                }
+            } catch (err) {}
+        }
+
+        document.getElementById('loginForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const message = document.getElementById('message');
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    window.location.replace('/dashboard.html');
+                } else {
+                    message.innerHTML = '<p class="error">' + data.error + '</p>';
+                }
+            } catch (err) {
+                message.innerHTML = '<p class="error">Connection error. Please try again.</p>';
+            }
+        };
+    </script>
+</body>
+</html>

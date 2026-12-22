@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Transactions - Water Refilling</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; font-size: 16px; line-height: 1.6; }
+        .header { background: #ffffff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2c3e50; flex-wrap: wrap; gap: 10px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header h1 { font-size: 26px; color: #2c3e50; margin: 0; }
+        .role-badge { padding: 2px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .role-admin { background: #dc3545; color: white; }
+        .role-manager { background: #28a745; color: white; }
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .nav-links a { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; }
+        .nav-links a:hover { background: #d5dbe3; }
+        .nav-links a.active { background: #2c3e50; color: white; }
+        .logout { cursor: pointer; padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; }
+        .logout:hover { background: #c82333; }
+        .container { max-width: 1200px; margin: 25px auto; padding: 0 20px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 2px solid #e8ecf1; }
+        .card h2 { color: #2c3e50; font-size: 24px; margin-bottom: 15px; }
+        .form-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: end; }
+        .form-group { flex: 1; min-width: 120px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 14px; }
+        .form-group select, .form-group input { width: 100%; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #f7f9fc; box-sizing: border-box; }
+        .btn { padding: 10px 20px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-sm { padding: 6px 14px; font-size: 14px; }
+        
+        .week-nav { 
+            display: flex; 
+            gap: 10px; 
+            align-items: center; 
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: #f7f9fc;
+            border-radius: 8px;
+            border: 1px solid #e8ecf1;
+        }
+        .week-nav .week-label {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+            flex: 1;
+            min-width: 200px;
+        }
+        .week-nav .btn-group {
+            display: flex;
+            gap: 5px;
+        }
+        
+        table { width: 100%; background: #ffffff; border-collapse: collapse; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); font-size: 15px; }
+        th { background: #2c3e50; color: white; padding: 12px; text-align: left; font-size: 15px; }
+        td { padding: 12px; border-bottom: 1px solid #e8ecf1; color: #1a1a1a; }
+        tr:hover { background: #f7f9fc; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .badge-rent { background: #2196F3; color: white; }
+        .badge-refill { background: #FF9800; color: white; }
+        
+        .message { padding: 12px; border-radius: 8px; margin: 10px 0; display: none; font-size: 16px; }
+        .message.success { background: #d4edda; color: #155724; display: block; }
+        .message.error { background: #f8d7da; color: #721c24; display: block; }
+        .empty { color: #888; font-style: italic; }
+        
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content { display: none; position: absolute; background: #ffffff; min-width: 180px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); border-radius: 8px; z-index: 1000; border: 1px solid #e8ecf1; top: 100%; left: 0; margin-top: 2px; }
+        .dropdown-content a { color: #333; padding: 10px 16px; text-decoration: none; display: block; font-size: 15px; font-weight: normal; background: transparent; border: none; border-radius: 0; }
+        .dropdown-content a:hover { background: #f0f2f5; color: #2c3e50; }
+        .dropdown:hover .dropdown-content { display: block; }
+        .dropdown .dropbtn { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; cursor: pointer; }
+        .dropdown .dropbtn:hover { background: #d5dbe3; }
+        
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .pagination-info { color: #555; font-size: 14px; }
+        .pagination-buttons { display: flex; gap: 5px; flex-wrap: wrap; }
+        .pagination-buttons .btn { min-width: 40px; text-align: center; }
+        .pagination-buttons .btn.active { background: #2c3e50; color: white; cursor: default; }
+        .pagination-buttons .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-size-selector { padding: 6px 12px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #f7f9fc; }
+        
+        .price-note {
+            background: #e8f5e9;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 14px;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+        .price-note strong {
+            font-size: 16px;
+        }
+        
+        @media (max-width: 768px) {
+            body { font-size: 15px; }
+            .header h1 { font-size: 22px; }
+            .nav-links a { font-size: 14px; padding: 6px 10px; }
+            .form-group { min-width: 100%; }
+            table { font-size: 13px; }
+            th, td { padding: 8px 6px; }
+            .week-nav { flex-direction: column; align-items: stretch; }
+            .week-nav .week-label { text-align: center; }
+            .week-nav .btn-group { justify-content: center; }
+            .pagination { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Water Refilling App</h1>
+            <span id="roleBadge" class="role-badge"></span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/inventory.html">Inventory</a>
+            <div class="dropdown">
+                <span class="dropbtn">Customer ▼</span>
+                <div class="dropdown-content">
+                    <a href="/customers.html">Customers</a>
+                    <a href="/orders.html">Orders</a>
+                </div>
+            </div>
+            <div class="dropdown">
+                <span class="dropbtn">Transactions ▼</span>
+                <div class="dropdown-content">
+                    <a href="/transactions.html" class="active">Transactions</a>
+                    <a href="/sales.html">Sales</a>
+                    <a href="/reports.html">Reports</a>
+                </div>
+            </div>
+            <span id="usernameDisplay" style="font-size:14px;color:#555;"></span>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Transaction History</h2>
+            
+            <div class="week-nav">
+                <div class="week-label" id="weekDisplay">Loading week...</div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(-1)">← Prev</button>
+                    <button class="btn btn-primary btn-sm" onclick="navigateWeek(0)">Current</button>
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(1)">Next →</button>
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                    <label style="font-size: 14px; font-weight: bold;">Show:</label>
+                    <select id="pageSizeSelect" class="page-size-selector" onchange="changePageSize()">
+                        <option value="10">10 per page</option>
+                        <option value="25">25 per page</option>
+                        <option value="50">50 per page</option>
+                        <option value="100">100 per page</option>
+                    </select>
+                </div>
+                <div>
+                    <span style="font-size: 14px; color: #555;" id="transactionCount">Loading...</span>
+                </div>
+            </div>
+            
+            <div id="transactionTable">Loading...</div>
+            
+            <div class="pagination" id="paginationControls">
+                <div class="pagination-info" id="paginationInfo">Showing 0-0 of 0</div>
+                <div class="pagination-buttons" id="paginationButtons"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PRICE_PER_CONTAINER = 30.00;
+        
+        let currentWeekOffset = 0;
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalTransactions = 0;
+        let allTransactions = [];
+
+        function getWeekDates(offset = 0) {
+            const today = new Date();
+            const day = today.getDay();
+            const diff = today.getDate() - day + (day === 0 ? -6 : 1);
+            const monday = new Date(today);
+            monday.setDate(diff + (offset * 7));
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            return {
+                start: monday.toISOString().split('T')[0],
+                end: sunday.toISOString().split('T')[0],
+                monday: monday,
+                sunday: sunday
+            };
+        }
+
+        function formatWeekDisplay(week) {
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            return 'Week: ' + week.monday.toLocaleDateString('en-US', options) + ' - ' + week.sunday.toLocaleDateString('en-US', options);
+        }
+
+        function navigateWeek(offset) {
+            if (offset === 0) {
+                currentWeekOffset = 0;
+            } else {
+                currentWeekOffset += offset;
+            }
+            if (currentWeekOffset < -52) currentWeekOffset = -52;
+            if (currentWeekOffset > 52) currentWeekOffset = 52;
+            loadTransactions();
+        }
+
+        loadCustomers();
+        loadContainers();
+        loadTransactions();
+
+        document.getElementById('transactionForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const customer_id = document.getElementById('customerSelect').value;
+            const container_id = document.getElementById('containerSelect').value;
+            const type = document.getElementById('typeSelect').value;
+            
+            if (!customer_id || !container_id) {
+                showMessage('Please select customer and container.', 'error');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/transactions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        customer_id: parseInt(customer_id),
+                        container_id: parseInt(container_id),
+                        type,
+                        quantity: 1
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    loadTransactions();
+                } else {
+                    showMessage(data.error || 'Failed to record.', 'error');
+                }
+            } catch (err) {
+                showMessage('Connection error.', 'error');
+            }
+        };
+
+        async function loadCustomers() {
+            try {
+                const res = await fetch('/api/customers', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const data = await res.json();
+                const select = document.getElementById('customerSelect');
+                select.innerHTML = '<option value="">Select Customer</option>';
+                data.forEach(c => {
+                    select.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                });
+            } catch (err) {
+                document.getElementById('customerSelect').innerHTML = '<option value="">Error loading customers</option>';
+            }
+        }
+
+        async function loadContainers() {
+            try {
+                const res = await fetch('/api/inventory', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const data = await res.json();
+                const select = document.getElementById('containerSelect');
+                select.innerHTML = '<option value="">Select Shape</option>';
+                data.forEach(c => {
+                    select.innerHTML += `<option value="${c.id}">${c.shape} (${c.available_quantity} available)</option>`;
+                });
+            } catch (err) {
+                document.getElementById('containerSelect').innerHTML = '<option value="">Error loading containers</option>';
+            }
+        }
+
+        async function loadTransactions() {
+            const week = getWeekDates(currentWeekOffset);
+            document.getElementById('weekDisplay').textContent = formatWeekDisplay(week);
+            
+            try {
+                const res = await fetch('/api/transactions', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const allData = await res.json();
+                
+                allTransactions = allData.filter(t => {
+                    let txDate = t.date ? t.date.split(' ')[0] : '';
+                    return txDate >= week.start && txDate <= week.end;
+                });
+                
+                totalTransactions = allTransactions.length;
+                document.getElementById('transactionCount').textContent = `Total: ${totalTransactions} transactions (Week of ${week.start} - ${week.end})`;
+                currentPage = 1;
+                renderPage(currentPage);
+            } catch (err) {
+                console.error('Error loading transactions:', err);
+                document.getElementById('transactionTable').innerHTML = '<p style="color:red;">Error loading transactions.</p>';
+            }
+        }
+
+        function renderPage(page) {
+            const start = (page - 1) * pageSize;
+            const end = Math.min(start + pageSize, totalTransactions);
+            const pageData = allTransactions.slice(start, end);
+            
+            const table = document.getElementById('transactionTable');
+            if (pageData.length === 0) {
+                const week = getWeekDates(currentWeekOffset);
+                table.innerHTML = `<p class="empty">No transactions for the week of ${week.start} - ${week.end}</p>`;
+                document.getElementById('paginationControls').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('paginationControls').style.display = 'flex';
+            
+            let html = `<table>
+                <tr><th>Date</th><th>Customer</th><th>Shape</th><th>Type</th><th>Qty</th><th>Price</th></tr>`;
+            pageData.forEach(t => {
+                const badgeClass = t.type === 'refill' ? 'badge-refill' : 'badge-rent';
+                const price = PRICE_PER_CONTAINER * (t.quantity || 1);
+                html += `<tr>
+                    <td>${new Date(t.date).toLocaleString()}</td>
+                    <td><strong>${t.customer_name}</strong></td>
+                    <td>${t.shape || '-'}</td>
+                    <td><span class="badge ${badgeClass}">${t.type}</span></td>
+                    <td>${t.quantity || 1}</td>
+                    <td>₱${price.toFixed(2)}</td>
+                </tr>`;
+            });
+            html += '</table>';
+            table.innerHTML = html;
+            
+            document.getElementById('paginationInfo').textContent = 
+                `Showing ${start + 1}-${end} of ${totalTransactions}`;
+            
+            renderPaginationButtons(page);
+        }
+
+        function renderPaginationButtons(currentPage) {
+            const totalPages = Math.ceil(totalTransactions / pageSize);
+            const container = document.getElementById('paginationButtons');
+            
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>«</button>`;
+            
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+            
+            if (startPage > 1) {
+                html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(1)">1</button>`;
+                if (startPage > 2) {
+                    html += `<span style="padding: 0 5px;">...</span>`;
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="btn ${i === currentPage ? 'btn-primary active' : 'btn-secondary'} btn-sm" onclick="goToPage(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    html += `<span style="padding: 0 5px;">...</span>`;
+                }
+                html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>»</button>`;
+            
+            container.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            const totalPages = Math.ceil(totalTransactions / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderPage(currentPage);
+            document.getElementById('transactionTable').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+            currentPage = 1;
+            renderPage(currentPage);
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(() => { msg.className = 'message'; }, 4000);
+        }
+
+        function logout() {
+            fetch('/api/logout', { method: 'POST', credentials: 'include' })
+                .then(() => window.location.replace('/login.html'))
+                .catch(() => window.location.replace('/login.html'));
+        }
+
+        checkAuth();
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth', { credentials: 'include' });
+                const data = await res.json();
+                if (!data.authenticated) { window.location.replace('/login.html'); return; }
+                document.getElementById('usernameDisplay').textContent = data.username;
+                const badge = document.getElementById('roleBadge');
+                badge.textContent = data.role === 'owner' ? 'Admin' : 'Manager';
+                badge.className = 'role-badge ' + (data.role === 'owner' ? 'role-admin' : 'role-manager');
+            } catch (err) {
+                window.location.replace('/login.html');
+            }
+        }
+    </script>
+</body>
+</html>

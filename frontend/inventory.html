@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Inventory - Water Refilling</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; font-size: 16px; line-height: 1.6; }
+        .header { background: #ffffff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2c3e50; flex-wrap: wrap; gap: 10px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header h1 { font-size: 26px; color: #2c3e50; margin: 0; }
+        .role-badge { padding: 2px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .role-admin { background: #dc3545; color: white; }
+        .role-manager { background: #28a745; color: white; }
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .nav-links a { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; }
+        .nav-links a:hover { background: #d5dbe3; }
+        .nav-links a.active { background: #2c3e50; color: white; }
+        .logout { cursor: pointer; padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; }
+        .logout:hover { background: #c82333; }
+        .container { max-width: 1000px; margin: 25px auto; padding: 0 20px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 2px solid #e8ecf1; }
+        .card h2 { color: #2c3e50; font-size: 24px; margin-bottom: 15px; }
+        .btn { padding: 10px 20px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-sm { padding: 6px 14px; font-size: 14px; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        table { width: 100%; background: #ffffff; border-collapse: collapse; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); font-size: 16px; }
+        th { background: #2c3e50; color: white; padding: 14px; text-align: left; font-size: 16px; }
+        td { padding: 14px; border-bottom: 1px solid #e8ecf1; color: #1a1a1a; vertical-align: middle; }
+        tr:hover { background: #f7f9fc; }
+        .shape-badge { display: inline-block; padding: 5px 14px; border-radius: 25px; font-weight: bold; font-size: 14px; }
+        .shape-round { background: #dbeafe; color: #1e40af; }
+        .shape-slim { background: #f3e8ff; color: #6b21a8; }
+        .shape-custom { background: #e8f5e9; color: #2e7d32; }
+        .empty { color: #888; font-style: italic; font-size: 16px; }
+        .editable-input { 
+            background: transparent; 
+            border: none; 
+            color: #1a1a1a; 
+            padding: 4px 8px; 
+            border-radius: 4px; 
+            font-size: 16px; 
+            width: 80px; 
+            text-align: center;
+        }
+        .editable-input:hover { background: #f0f2f5; }
+        .editable-input:focus { 
+            background: #ffffff; 
+            border: 2px solid #2c3e50; 
+            outline: none; 
+        }
+        .message { padding: 12px; border-radius: 8px; margin: 10px 0; display: none; font-size: 16px; }
+        .message.success { background: #d4edda; color: #155724; display: block; }
+        .message.error { background: #f8d7da; color: #721c24; display: block; }
+        .form-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: end; }
+        .form-group { flex: 1; min-width: 120px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 14px; }
+        .form-group input { width: 100%; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #f7f9fc; box-sizing: border-box; }
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content { display: none; position: absolute; background: #ffffff; min-width: 180px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); border-radius: 8px; z-index: 1000; border: 1px solid #e8ecf1; top: 100%; left: 0; margin-top: 2px; }
+        .dropdown-content a { color: #333; padding: 10px 16px; text-decoration: none; display: block; font-size: 15px; font-weight: normal; background: transparent; border: none; border-radius: 0; }
+        .dropdown-content a:hover { background: #f0f2f5; color: #2c3e50; }
+        .dropdown:hover .dropdown-content { display: block; }
+        .dropdown .dropbtn { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; cursor: pointer; }
+        .dropdown .dropbtn:hover { background: #d5dbe3; }
+        .action-buttons { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: #ffffff; padding: 30px; border-radius: 12px; max-width: 500px; width: 100%; border: 2px solid #e8ecf1; }
+        .modal-content h3 { font-size: 22px; color: #2c3e50; margin-bottom: 15px; }
+        .modal-content input { width: 100%; padding: 12px; margin: 8px 0; background: #f7f9fc; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        .modal-content .btn { width: 100%; margin-top: 10px; }
+        .summary-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+        .summary-card { background: #f7f9fc; padding: 15px 20px; border-radius: 8px; border: 1px solid #e8ecf1; flex: 1; min-width: 150px; }
+        .summary-card .label { font-size: 14px; color: #6c757d; }
+        .summary-card .value { font-size: 24px; font-weight: bold; color: #2c3e50; }
+        .low-stock-badge { 
+            display: inline-block; 
+            background: #dc3545; 
+            color: white; 
+            padding: 2px 10px; 
+            border-radius: 12px; 
+            font-size: 12px; 
+            font-weight: bold;
+            margin-left: 6px;
+        }
+        .low-stock-row { background: #fff5f5; }
+        .low-stock-row:hover { background: #ffebee; }
+        .low-stock-number { color: #dc3545; font-weight: bold; }
+        @media (max-width: 768px) {
+            body { font-size: 15px; }
+            .header h1 { font-size: 22px; }
+            .nav-links a { font-size: 14px; padding: 6px 10px; }
+            table { font-size: 14px; }
+            th, td { padding: 8px; }
+            .form-group { min-width: 100%; }
+            .dropdown-content { position: static; box-shadow: none; border: none; }
+            .dropdown:hover .dropdown-content { display: none; }
+            .modal-content { margin: 15px; padding: 20px; }
+            .summary-card { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Water Refilling App</h1>
+            <span id="roleBadge" class="role-badge"></span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/inventory.html" class="active">Inventory</a>
+            <div class="dropdown">
+                <span class="dropbtn">Customer ▼</span>
+                <div class="dropdown-content">
+                    <a href="/customers.html">Customers</a>
+                    <a href="/orders.html">Orders</a>
+                </div>
+            </div>
+            <div class="dropdown">
+                <span class="dropbtn">Transactions ▼</span>
+                <div class="dropdown-content">
+                    <a href="/transactions.html">Transactions</a>
+                    <a href="/sales.html">Sales</a>
+                    <a href="/reports.html">Reports</a>
+                </div>
+            </div>
+            <span id="usernameDisplay" style="font-size:14px;color:#555;"></span>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Summary Cards -->
+        <div class="summary-row" id="summaryRow">
+            <div class="summary-card">
+                <div class="label">Total Products</div>
+                <div class="value" id="totalProducts">0</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Total Stock Value</div>
+                <div class="value" id="totalValue">0.00</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Low Stock Items</div>
+                <div class="value" id="lowStockCount">0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Add New Product</h2>
+            <div id="addMessage" class="message"></div>
+            <form id="addProductForm" class="form-row">
+                <div class="form-group">
+                    <label>Shape Name</label>
+                    <input type="text" id="newShape" placeholder="e.g. 5L Round" required>
+                </div>
+                <div class="form-group">
+                    <label>Price</label>
+                    <input type="number" id="newPrice" step="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Qty</label>
+                    <input type="number" id="newTotal" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label>Available Qty</label>
+                    <input type="number" id="newAvailable" min="0" value="0">
+                </div>
+                <div class="form-group" style="flex:0 0 auto;padding-top:18px;">
+                    <button type="submit" class="btn btn-success">Add Product</button>
+                </div>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Container Inventory</h2>
+            <div id="message" class="message"></div>
+            <div id="inventoryTable">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3 id="editModalTitle">Edit Product</h3>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>Shape Name</label>
+                    <input type="text" id="editShape" required>
+                </div>
+                <div class="form-group">
+                    <label>Price</label>
+                    <input type="number" id="editPrice" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>Total Quantity</label>
+                    <input type="number" id="editTotal" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Available Quantity</label>
+                    <input type="number" id="editAvailable" min="0" required>
+                </div>
+                <button type="submit" class="btn btn-success">Save Changes</button>
+                <button type="button" class="btn btn-danger" onclick="closeEditModal()" style="margin-top:5px;">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        loadInventory();
+        
+        document.getElementById('addProductForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const shape = document.getElementById('newShape').value.trim();
+            const price = parseFloat(document.getElementById('newPrice').value);
+            const total_quantity = parseInt(document.getElementById('newTotal').value) || 0;
+            const available_quantity = parseInt(document.getElementById('newAvailable').value) || total_quantity;
+            
+            if (!shape) { showAddMessage('Please enter a shape name.', 'error'); return; }
+            if (!price || price <= 0) { showAddMessage('Please enter a valid price.', 'error'); return; }
+            if (total_quantity < 0 || available_quantity < 0) {
+                showAddMessage('Quantities cannot be negative.', 'error');
+                return;
+            }
+            if (available_quantity > total_quantity) {
+                showAddMessage('Available cannot exceed Total.', 'error');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/inventory', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ shape, price, total_quantity, available_quantity })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showAddMessage('Product added successfully!', 'success');
+                    document.getElementById('newShape').value = '';
+                    document.getElementById('newPrice').value = '';
+                    document.getElementById('newTotal').value = '0';
+                    document.getElementById('newAvailable').value = '0';
+                    loadInventory();
+                } else {
+                    showAddMessage(data.error || 'Failed to add product.', 'error');
+                }
+            } catch (err) {
+                showAddMessage('Connection error.', 'error');
+            }
+        };
+        
+        function showAddMessage(text, type) {
+            const msg = document.getElementById('addMessage');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(() => { msg.className = 'message'; }, 4000);
+        }
+        
+        async function loadInventory() {
+            try {
+                const res = await fetch('/api/inventory', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const data = await res.json();
+                renderInventory(data);
+            } catch (err) {
+                document.getElementById('inventoryTable').innerHTML = '<p style="color:red;">Error loading inventory.</p>';
+            }
+        }
+        
+        function renderInventory(data) {
+            const container = document.getElementById('inventoryTable');
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p class="empty">No containers found. Add one above!</p>';
+                updateSummary(data);
+                return;
+            }
+            
+            // Update summary cards
+            updateSummary(data);
+            
+            let lowStockCount = 0;
+            let html = `<table>
+                <tr>
+                    <th>Shape</th>
+                    <th>Total</th>
+                    <th>Available</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>`;
+            
+            data.forEach(item => {
+                const isLowStock = item.available_quantity < 10;
+                if (isLowStock) lowStockCount++;
+                
+                let shapeClass = 'shape-custom';
+                if (item.shape === 'Round') shapeClass = 'shape-round';
+                else if (item.shape === 'Slim') shapeClass = 'shape-slim';
+                
+                const rowClass = isLowStock ? 'low-stock-row' : '';
+                const availClass = isLowStock ? 'low-stock-number' : '';
+                
+                html += `<tr id="row-${item.id}" class="${rowClass}">
+                    <td>
+                        <span class="shape-badge ${shapeClass}">${item.shape}</span>
+                        ${isLowStock ? '<span class="low-stock-badge">Low Stock</span>' : ''}
+                    </td>
+                    <td>${item.total_quantity}</td>
+                    <td class="${availClass}">${item.available_quantity}</td>
+                    <td>₱${item.price.toFixed(2)}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary btn-sm" onclick="openEditModal(${item.id})">Edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteRow(${item.id})">Delete</button>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            container.innerHTML = html;
+            
+            // Update low stock count
+            document.getElementById('lowStockCount').textContent = lowStockCount;
+        }
+        
+        function updateSummary(data) {
+            if (!data || data.length === 0) {
+                document.getElementById('totalProducts').textContent = '0';
+                document.getElementById('totalValue').textContent = '₱0.00';
+                document.getElementById('lowStockCount').textContent = '0';
+                return;
+            }
+            
+            const totalProducts = data.length;
+            let totalValue = 0;
+            let lowStockCount = 0;
+            
+            data.forEach(item => {
+                totalValue += item.total_quantity * item.price;
+                if (item.available_quantity < 10) lowStockCount++;
+            });
+            
+            document.getElementById('totalProducts').textContent = totalProducts;
+            document.getElementById('totalValue').textContent = '₱' + totalValue.toFixed(2);
+            document.getElementById('lowStockCount').textContent = lowStockCount;
+        }
+        
+        function openEditModal(id) {
+            const row = document.getElementById('row-' + id);
+            const shape = row.querySelector('.shape-badge').textContent;
+            const cells = row.querySelectorAll('td');
+            const total = cells[1].textContent;
+            const available = cells[2].textContent;
+            const price = cells[3].textContent.replace('₱', '');
+            
+            document.getElementById('editId').value = id;
+            document.getElementById('editShape').value = shape;
+            document.getElementById('editTotal').value = total;
+            document.getElementById('editAvailable').value = available;
+            document.getElementById('editPrice').value = parseFloat(price);
+            
+            document.getElementById('editModal').style.display = 'flex';
+        }
+        
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+        
+        document.getElementById('editForm').onsubmit = async function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('editId').value;
+            const shape = document.getElementById('editShape').value.trim();
+            const total_quantity = parseInt(document.getElementById('editTotal').value);
+            const available_quantity = parseInt(document.getElementById('editAvailable').value);
+            const price = parseFloat(document.getElementById('editPrice').value);
+            
+            if (!shape) { showMessage('Shape name is required.', 'error'); return; }
+            if (total_quantity < 0 || available_quantity < 0) {
+                showMessage('Quantities cannot be negative.', 'error');
+                return;
+            }
+            if (available_quantity > total_quantity) {
+                showMessage('Available cannot exceed Total.', 'error');
+                return;
+            }
+            if (price <= 0) {
+                showMessage('Price must be greater than 0.', 'error');
+                return;
+            }
+            
+            try {
+                const res = await fetch('/api/inventory/' + id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ 
+                        shape, 
+                        total_quantity, 
+                        available_quantity, 
+                        price 
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showMessage('Product updated successfully!', 'success');
+                    closeEditModal();
+                    loadInventory();
+                } else {
+                    showMessage(data.error || 'Update failed.', 'error');
+                }
+            } catch (err) {
+                showMessage('Connection error.', 'error');
+            }
+        };
+        
+        async function deleteRow(id) {
+            if (!confirm('Delete this container?')) return;
+            try {
+                const res = await fetch('/api/inventory/' + id, { 
+                    method: 'DELETE', 
+                    credentials: 'include' 
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showMessage('Container deleted!', 'success');
+                    loadInventory();
+                } else {
+                    showMessage(data.error || 'Delete failed.', 'error');
+                }
+            } catch (err) {
+                showMessage('Connection error.', 'error');
+            }
+        }
+        
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(() => { msg.className = 'message'; }, 4000);
+        }
+        
+        function logout() {
+            fetch('/api/logout', { method: 'POST', credentials: 'include' })
+                .then(() => window.location.replace('/login.html'))
+                .catch(() => window.location.replace('/login.html'));
+        }
+        
+        checkAuth();
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth', { credentials: 'include' });
+                const data = await res.json();
+                if (!data.authenticated) { window.location.replace('/login.html'); return; }
+                document.getElementById('usernameDisplay').textContent = data.username;
+                const badge = document.getElementById('roleBadge');
+                badge.textContent = data.role === 'owner' ? 'Admin' : 'Manager';
+                badge.className = 'role-badge ' + (data.role === 'owner' ? 'role-admin' : 'role-manager');
+            } catch (err) {
+                window.location.replace('/login.html');
+            }
+        }
+    </script>
+</body>
+</html>

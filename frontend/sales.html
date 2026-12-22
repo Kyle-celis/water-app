@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Daily Sales - Water Refilling</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; font-size: 16px; line-height: 1.6; }
+        .header { background: #ffffff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2c3e50; flex-wrap: wrap; gap: 10px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header h1 { font-size: 26px; color: #2c3e50; margin: 0; }
+        .role-badge { padding: 2px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .role-admin { background: #dc3545; color: white; }
+        .role-manager { background: #28a745; color: white; }
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .nav-links a { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; }
+        .nav-links a:hover { background: #d5dbe3; }
+        .nav-links a.active { background: #2c3e50; color: white; }
+        .logout { cursor: pointer; padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; }
+        .logout:hover { background: #c82333; }
+        .container { max-width: 1200px; margin: 25px auto; padding: 0 20px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 2px solid #e8ecf1; }
+        .card h2 { color: #2c3e50; font-size: 24px; margin-bottom: 15px; }
+        .card h3 { color: #2c3e50; font-size: 18px; margin-bottom: 10px; }
+        .form-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: end; }
+        .form-group { flex: 1; min-width: 120px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #f7f9fc; box-sizing: border-box; }
+        .form-group input:focus, .form-group select:focus { border-color: #2c3e50; outline: none; }
+        .form-group input[readonly] { background: #e9ecef; color: #495057; }
+        .btn { padding: 10px 20px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-sm { padding: 6px 14px; font-size: 14px; }
+        
+        .week-nav { 
+            display: flex; 
+            gap: 10px; 
+            align-items: center; 
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: #f7f9fc;
+            border-radius: 8px;
+            border: 1px solid #e8ecf1;
+        }
+        .week-nav .week-label {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+            flex: 1;
+            min-width: 200px;
+        }
+        .week-nav .btn-group {
+            display: flex;
+            gap: 5px;
+        }
+        
+        /* Combined Summary Bar */
+        .summary-bar {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            background: #f7f9fc;
+            border-radius: 8px;
+            border: 2px solid #e8ecf1;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        .summary-bar .summary-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .summary-bar .summary-item .value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .summary-bar .summary-item .label {
+            font-size: 14px;
+            color: #555;
+        }
+        .summary-bar .summary-item .value.blue { color: #2196F3; }
+        .summary-bar .summary-item .value.orange { color: #FF9800; }
+        .summary-bar .summary-item .value.red { color: #dc3545; }
+        .summary-bar .summary-item .value.green { color: #28a745; }
+        
+        .summary-divider {
+            width: 1px;
+            height: 30px;
+            background: #d1d5db;
+        }
+        
+        .table-wrapper { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; background: #ffffff; border-collapse: collapse; border-radius: 12px; overflow: hidden; font-size: 15px; }
+        th { background: #2c3e50; color: white; padding: 12px; text-align: left; font-size: 15px; }
+        td { padding: 12px; border-bottom: 1px solid #e8ecf1; color: #1a1a1a; }
+        tr:hover { background: #f7f9fc; }
+        .empty { color: #888; font-style: italic; padding: 20px; text-align: center; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .badge-rent { background: #2196F3; color: white; }
+        .badge-refill { background: #FF9800; color: white; }
+        
+        .message { padding: 12px; border-radius: 8px; margin: 10px 0; display: none; font-size: 16px; }
+        .message.success { background: #d4edda; color: #155724; display: block; }
+        .message.error { background: #f8d7da; color: #721c24; display: block; }
+        
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content { display: none; position: absolute; background: #ffffff; min-width: 180px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); border-radius: 8px; z-index: 1000; border: 1px solid #e8ecf1; top: 100%; left: 0; margin-top: 2px; }
+        .dropdown-content a { color: #333; padding: 10px 16px; text-decoration: none; display: block; font-size: 15px; font-weight: normal; background: transparent; border: none; border-radius: 0; }
+        .dropdown-content a:hover { background: #f0f2f5; color: #2c3e50; }
+        .dropdown:hover .dropdown-content { display: block; }
+        .dropdown .dropbtn { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; cursor: pointer; }
+        .dropdown .dropbtn:hover { background: #d5dbe3; }
+        
+        .save-area { text-align: right; margin-top: 10px; }
+        .date-display { font-weight: normal; color: #555; font-size: 16px; }
+        .transaction-count { font-size: 14px; color: #666; margin-left: 10px; }
+        
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .pagination-info { color: #555; font-size: 14px; }
+        .pagination-buttons { display: flex; gap: 5px; flex-wrap: wrap; }
+        .pagination-buttons .btn { min-width: 40px; text-align: center; }
+        .pagination-buttons .btn.active { background: #2c3e50; color: white; cursor: default; }
+        .pagination-buttons .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        @media (max-width: 768px) {
+            body { font-size: 15px; }
+            .header h1 { font-size: 22px; }
+            .nav-links a { font-size: 14px; padding: 6px 10px; }
+            .form-group { min-width: 100%; }
+            .summary-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+            .summary-divider { display: none; }
+            table { font-size: 14px; }
+            th, td { padding: 8px; }
+            .week-nav { flex-direction: column; align-items: stretch; }
+            .week-nav .week-label { text-align: center; }
+            .week-nav .btn-group { justify-content: center; }
+            .save-area { text-align: center; }
+            .pagination { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Water Refilling App</h1>
+            <span id="roleBadge" class="role-badge"></span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/inventory.html">Inventory</a>
+            <div class="dropdown">
+                <span class="dropbtn">Customer ▼</span>
+                <div class="dropdown-content">
+                    <a href="/customers.html">Customers</a>
+                    <a href="/orders.html">Orders</a>
+                </div>
+            </div>
+            <div class="dropdown">
+                <span class="dropbtn">Transactions ▼</span>
+                <div class="dropdown-content">
+                    <a href="/transactions.html">Transactions</a>
+                    <a href="/sales.html" class="active">Sales</a>
+                    <a href="/reports.html">Reports</a>
+                </div>
+            </div>
+            <span id="usernameDisplay" style="font-size:14px;color:#555;"></span>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="message" class="message"></div>
+
+        <!-- Week Navigation -->
+        <div class="card">
+            <div class="week-nav">
+                <div class="week-label" id="weekDisplay">Loading week...</div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(-1)">← Prev</button>
+                    <button class="btn btn-primary btn-sm" onclick="navigateWeek(0)">Current</button>
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(1)">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Sales Form -->
+        <div class="card">
+            <h2>Daily Sales Log</h2>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="salesDate" style="font-size:16px;">
+                </div>
+                <div class="form-group">
+                    <label>Day</label>
+                    <input type="text" id="salesDay" readonly>
+                </div>
+                <div class="form-group">
+                    <label>TDS Reading</label>
+                    <input type="number" id="tdsReading" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label>Start KM</label>
+                    <input type="number" id="startKm" step="0.1" placeholder="0.0">
+                </div>
+                <div class="form-group">
+                    <label>End KM</label>
+                    <input type="number" id="endKm" step="0.1" placeholder="0.0">
+                </div>
+                <div class="form-group">
+                    <label>KM Used</label>
+                    <input type="text" id="kmUsed" readonly>
+                </div>
+            </div>
+        </div>
+
+        <!-- Staff and Expenses -->
+        <div class="card">
+            <h3>Staff & Expenses</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Shop In-Charge</label>
+                    <input type="text" id="shopInCharge" placeholder="Name">
+                </div>
+                <div class="form-group">
+                    <label>Washer</label>
+                    <input type="text" id="washer" placeholder="Name">
+                </div>
+                <div class="form-group">
+                    <label>Driver</label>
+                    <input type="text" id="driver" placeholder="Name">
+                </div>
+                <div class="form-group">
+                    <label>Driver Assistant</label>
+                    <input type="text" id="driverAsst" placeholder="Name">
+                </div>
+            </div>
+            <div class="form-row" style="margin-top:15px;">
+                <div class="form-group">
+                    <label>Ulam (Meal)</label>
+                    <input type="number" id="ulam" step="0.01" placeholder="0.00" onchange="updateSummary()">
+                </div>
+                <div class="form-group">
+                    <label>Gas</label>
+                    <input type="number" id="gas" step="0.01" placeholder="0.00" onchange="updateSummary()">
+                </div>
+                <div class="form-group">
+                    <label>Other Expenses</label>
+                    <input type="number" id="otherExpenses" step="0.01" placeholder="0.00" onchange="updateSummary()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Display -->
+        <div class="card">
+            <h3>
+                📊 Transactions for 
+                <span id="selectedDateDisplay" class="date-display">Today</span>
+                <span id="transactionCount" class="transaction-count"></span>
+            </h3>
+            
+            <!-- Compact Summary Bar -->
+            <div class="summary-bar" id="summaryBar">
+                <div class="summary-item">
+                    <span class="value blue" id="totalSalesDisplay">₱0.00</span>
+                    <span class="label">Total Sales</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-item">
+                    <span class="value orange" id="totalContainersDisplay">0</span>
+                    <span class="label">Containers</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-item">
+                    <span class="value red" id="totalExpensesDisplay">₱0.00</span>
+                    <span class="label">Expenses</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-item">
+                    <span class="value green" id="actualSalesDisplay">₱0.00</span>
+                    <span class="label">Actual Sales</span>
+                </div>
+            </div>
+            
+            <!-- Transactions Table -->
+            <div class="table-wrapper" id="transactionsTable">
+                <p class="empty">Loading transactions...</p>
+            </div>
+            
+            <!-- Pagination Controls -->
+            <div class="pagination" id="salesPagination" style="display: none;">
+                <div class="pagination-info" id="salesPaginationInfo">Showing 0-0 of 0</div>
+                <div class="pagination-buttons" id="salesPaginationButtons"></div>
+            </div>
+        </div>
+
+        <div class="save-area">
+            <button class="btn btn-success" onclick="saveDailySales()" style="font-size:18px; padding:12px 40px;">
+                Save Daily Sales
+            </button>
+            <button class="btn btn-secondary" onclick="clearForm()" style="font-size:18px; padding:12px 30px; margin-left:10px;">
+                Clear Form
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Price comes from each container record, not a fixed number.
+        const getContainerPrice = (t) => {
+            const p = Number(t && t.price);
+            return Number.isFinite(p) && p > 0 ? p : 0;
+        };
+        let currentTransactions = [];
+        let currentWeekOffset = 0;
+        let currentDate = '';
+        
+        // ============ SALES PAGINATION ============
+        let salesCurrentPage = 1;
+        let salesPageSize = 5;
+        let salesTotalTransactions = 0;
+        let salesAllTransactions = [];
+
+        // ============ WEEK NAVIGATION ============
+        function getWeekDates(offset = 0) {
+            const today = new Date();
+            const day = today.getDay();
+            const diff = today.getDate() - day + (day === 0 ? -6 : 1);
+            const monday = new Date(today);
+            monday.setDate(diff + (offset * 7));
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            return {
+                start: monday.toISOString().split('T')[0],
+                end: sunday.toISOString().split('T')[0],
+                monday: monday,
+                sunday: sunday
+            };
+        }
+
+        function formatWeekDisplay(week) {
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            return 'Week: ' + week.monday.toLocaleDateString('en-US', options) + ' - ' + week.sunday.toLocaleDateString('en-US', options);
+        }
+
+        function navigateWeek(offset) {
+            if (offset === 0) {
+                // CURRENT - go to today's date
+                currentWeekOffset = 0;
+                const today = new Date();
+                const dateStr = today.toISOString().split('T')[0];
+                document.getElementById('salesDate').value = dateStr;
+                updateDay();
+                loadAllData();
+                loadSalesData();
+                return;
+            }
+            
+            // PREV or NEXT
+            currentWeekOffset += offset;
+            if (currentWeekOffset < -52) currentWeekOffset = -52;
+            if (currentWeekOffset > 52) currentWeekOffset = 52;
+            
+            const week = getWeekDates(currentWeekOffset);
+            document.getElementById('salesDate').value = week.start;
+            updateDay();
+            loadAllData();
+            loadSalesData();
+        }
+
+        // ============ DATE HANDLING ============
+        function setDefaultDate() {
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0];
+            document.getElementById('salesDate').value = dateStr;
+            updateDay();
+            currentDate = dateStr;
+        }
+
+        function updateDay() {
+            const date = document.getElementById('salesDate').value;
+            if (date) {
+                const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                const d = new Date(date + 'T00:00:00');
+                document.getElementById('salesDay').value = days[d.getDay()];
+                document.getElementById('selectedDateDisplay').textContent = date;
+                currentDate = date;
+            }
+        }
+
+        function calculateKmUsed() {
+            const start = parseFloat(document.getElementById('startKm').value) || 0;
+            const end = parseFloat(document.getElementById('endKm').value) || 0;
+            if (start > 0 && end > 0) {
+                document.getElementById('kmUsed').value = (end - start).toFixed(1);
+            } else {
+                document.getElementById('kmUsed').value = '';
+            }
+        }
+
+        // ============ LOAD TRANSACTIONS FOR DATE ============
+        async function loadTransactionsForDate(date) {
+            if (!date) return;
+
+            try {
+                // Get the week that contains this date
+                const d = new Date(date + 'T00:00:00');
+                const day = d.getDay();
+                const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+                const monday = new Date(d);
+                monday.setDate(diff);
+                const sunday = new Date(monday);
+                sunday.setDate(monday.getDate() + 6);
+                const weekStart = monday.toISOString().split('T')[0];
+                const weekEnd = sunday.toISOString().split('T')[0];
+                
+                console.log(`📅 Loading transactions for week of ${weekStart} - ${weekEnd}`);
+                
+                // Fetch all transactions (we'll filter by week)
+                const res = await fetch('/api/transactions', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                
+                const allTransactions = await res.json();
+                
+                // Filter by week
+                const weekTransactions = allTransactions.filter(t => {
+                    let txDate = t.date ? t.date.split(' ')[0] : '';
+                    return txDate >= weekStart && txDate <= weekEnd;
+                });
+                
+                // To show the whole week (matching transactions page):
+                currentTransactions = weekTransactions;
+                
+                // Update transaction count
+                document.getElementById('transactionCount').textContent = 
+                    `${currentTransactions.length} transaction${currentTransactions.length !== 1 ? 's' : ''} for this week`;
+                
+                // Display transactions in table
+                displayTransactions(currentTransactions);
+                
+                // Update summary
+                updateSummary();
+                
+                return currentTransactions;
+            } catch (err) {
+                console.error('Error loading transactions:', err);
+                document.getElementById('transactionsTable').innerHTML = 
+                    '<p style="color:red;">Error loading transactions.</p>';
+                return [];
+            }
+        }
+
+        // ============ DISPLAY TRANSACTIONS (PAGINATED) ============
+        function displayTransactions(transactions) {
+            const container = document.getElementById('transactionsTable');
+            
+            salesAllTransactions = transactions || [];
+            salesTotalTransactions = salesAllTransactions.length;
+            salesCurrentPage = 1;
+            
+            if (salesTotalTransactions === 0) {
+                container.innerHTML = '<p class="empty">No transactions for this date</p>';
+                document.getElementById('salesPagination').style.display = 'none';
+                return;
+            }
+            
+            renderSalesPage(salesCurrentPage);
+        }
+
+        function renderSalesPage(page) {
+            const container = document.getElementById('transactionsTable');
+            const start = (page - 1) * salesPageSize;
+            const end = Math.min(start + salesPageSize, salesTotalTransactions);
+            const pageData = salesAllTransactions.slice(start, end);
+            
+            let html = `<table>
+                <tr>
+                    <th>#</th>
+                    <th>Customer</th>
+                    <th>Shape</th>
+                    <th>Type</th>
+                    <th>Qty</th>
+                    <th>Amount</th>
+                </tr>`;
+
+            let totalQty = 0;
+            let totalAmount = 0;
+
+            pageData.forEach((t, index) => {
+                const qty = t.quantity || 1;
+                const amount = qty * getContainerPrice(t);
+                totalQty += qty;
+                totalAmount += amount;
+                
+                const badgeClass = t.type === 'refill' ? 'badge-refill' : 'badge-rent';
+                const typeDisplay = t.type || 'refill';
+                
+                html += `<tr>
+                    <td>${start + index + 1}</td>
+                    <td><strong>${t.customer_name || 'Unknown'}</strong></td>
+                    <td>${t.shape || '-'}</td>
+                    <td><span class="badge ${badgeClass}">${typeDisplay}</span></td>
+                    <td>${qty}</td>
+                    <td>₱${amount.toFixed(2)}</td>
+                </tr>`;
+            });
+
+            // Total row
+            html += `<tr style="background: #f7f9fc; font-weight: bold; border-top: 2px solid #2c3e50;">
+                <td colspan="4" style="text-align: right;"><strong>TOTAL</strong></td>
+                <td><strong>${totalQty}</strong></td>
+                <td><strong>₱${totalAmount.toFixed(2)}</strong></td>
+            </tr>`;
+
+            html += '</table>';
+            container.innerHTML = html;
+            
+            renderSalesPagination(page);
+        }
+
+        function renderSalesPagination(currentPage) {
+            const totalPages = Math.ceil(salesTotalTransactions / salesPageSize);
+            const container = document.getElementById('salesPaginationButtons');
+            const info = document.getElementById('salesPaginationInfo');
+            const paginationDiv = document.getElementById('salesPagination');
+            
+            if (totalPages <= 1) {
+                paginationDiv.style.display = 'none';
+                return;
+            }
+            
+            paginationDiv.style.display = 'flex';
+            
+            const start = (currentPage - 1) * salesPageSize + 1;
+            const end = Math.min(currentPage * salesPageSize, salesTotalTransactions);
+            info.textContent = `Showing ${start}-${end} of ${salesTotalTransactions}`;
+            
+            let html = '';
+            html += `<button class="btn btn-secondary btn-sm" onclick="goToSalesPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>«</button>`;
+            
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+            
+            if (startPage > 1) {
+                html += `<button class="btn btn-secondary btn-sm" onclick="goToSalesPage(1)">1</button>`;
+                if (startPage > 2) {
+                    html += `<span style="padding: 0 5px;">...</span>`;
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="btn ${i === currentPage ? 'btn-primary active' : 'btn-secondary'} btn-sm" onclick="goToSalesPage(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    html += `<span style="padding: 0 5px;">...</span>`;
+                }
+                html += `<button class="btn btn-secondary btn-sm" onclick="goToSalesPage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            html += `<button class="btn btn-secondary btn-sm" onclick="goToSalesPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>»</button>`;
+            
+            container.innerHTML = html;
+        }
+
+        function goToSalesPage(page) {
+            const totalPages = Math.ceil(salesTotalTransactions / salesPageSize);
+            if (page < 1 || page > totalPages) return;
+            salesCurrentPage = page;
+            renderSalesPage(salesCurrentPage);
+        }
+
+        // ============ LOAD DAILY SALES DATA (Expenses, KM, Staff) ============
+        async function loadDailySalesData(date) {
+            if (!date) return;
+
+            try {
+                const res = await fetch(`/api/sales/daily?date=${date}`, { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    
+                    // Load expenses
+                    if (data && data.expenses) {
+                        document.getElementById('shopInCharge').value = data.expenses.shop_in_charge || '';
+                        document.getElementById('washer').value = data.expenses.washer || '';
+                        document.getElementById('driver').value = data.expenses.driver || '';
+                        document.getElementById('driverAsst').value = data.expenses.driver_asst || '';
+                        document.getElementById('ulam').value = data.expenses.ulam || 0;
+                        document.getElementById('gas').value = data.expenses.gas || 0;
+                        document.getElementById('otherExpenses').value = data.expenses.other || 0;
+                    }
+                    
+                    // Load KM readings
+                    if (data && data.km) {
+                        document.getElementById('tdsReading').value = data.km.tds || '';
+                        document.getElementById('startKm').value = data.km.start_km || '';
+                        document.getElementById('endKm').value = data.km.end_km || '';
+                        calculateKmUsed();
+                    }
+                    
+                    // Update summary after loading expenses
+                    updateSummary();
+                }
+            } catch (err) {
+                console.error('Error loading daily sales data:', err);
+            }
+        }
+
+        // ============ UPDATE SUMMARY ============
+        function updateSummary() {
+            // Calculate from transactions
+            let totalContainers = 0;
+            let totalSales = 0;
+            
+            currentTransactions.forEach(t => {
+                const qty = t.quantity || 1;
+                totalContainers += qty;
+                totalSales += qty * getContainerPrice(t);
+            });
+            
+            // Expenses from inputs
+            const ulam = parseFloat(document.getElementById('ulam').value) || 0;
+            const gas = parseFloat(document.getElementById('gas').value) || 0;
+            const other = parseFloat(document.getElementById('otherExpenses').value) || 0;
+            const totalExpenses = ulam + gas + other;
+            const actualSales = totalSales - totalExpenses;
+            
+            // Update summary bar
+            document.getElementById('totalSalesDisplay').textContent = '₱' + totalSales.toFixed(2);
+            document.getElementById('totalContainersDisplay').textContent = totalContainers;
+            document.getElementById('totalExpensesDisplay').textContent = '₱' + totalExpenses.toFixed(2);
+            document.getElementById('actualSalesDisplay').textContent = '₱' + actualSales.toFixed(2);
+        }
+
+        // ============ LOAD ALL DATA ============
+        async function loadAllData() {
+            const date = document.getElementById('salesDate').value;
+            if (!date) return;
+            
+            // Load transactions for the date
+            await loadTransactionsForDate(date);
+            
+            // Load daily sales data (expenses, KM, staff)
+            await loadDailySalesData(date);
+            
+            // Update summary
+            updateSummary();
+        }
+
+        // ============ LOAD WEEKLY SALES DATA ============
+        async function loadSalesData() {
+            const week = getWeekDates(currentWeekOffset);
+            document.getElementById('weekDisplay').textContent = formatWeekDisplay(week);
+            
+            try {
+                // Get transactions from API
+                const res = await fetch('/api/transactions', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const transactions = await res.json();
+                
+                // Filter by week
+                const weekData = transactions.filter(t => {
+                    let txDate = t.date ? t.date.split(' ')[0] : '';
+                    return txDate >= week.start && txDate <= week.end;
+                });
+                
+                // Group by date for weekly summary
+                const salesByDate = {};
+                weekData.forEach(t => {
+                    const date = t.date ? t.date.split(' ')[0] : 'Unknown';
+                    if (!salesByDate[date]) {
+                        salesByDate[date] = { orders: 0, containers: 0, sales: 0 };
+                    }
+                    salesByDate[date].orders += 1;
+                    salesByDate[date].containers += t.quantity || 1;
+                    salesByDate[date].sales += (t.quantity || 1) * getContainerPrice(t);
+                });
+                
+                // Get expenses for each date
+                const expensesByDate = {};
+                try {
+                    const expRes = await fetch('/api/sales', { credentials: 'include' });
+                    if (expRes.ok) {
+                        const expenses = await expRes.json();
+                        expenses.forEach(e => {
+                            if (e.date >= week.start && e.date <= week.end) {
+                                expensesByDate[e.date] = e.expenses || 0;
+                            }
+                        });
+                    }
+                } catch (err) {
+                    console.log('No expenses data found');
+                }
+                
+                // Calculate totals
+                const totalOrders = weekData.length;
+                const totalContainers = weekData.reduce((sum, t) => sum + (t.quantity || 1), 0);
+                const totalSales = weekData.reduce((sum, t) => sum + (t.quantity || 1) * getContainerPrice(t), 0);
+                const totalExpenses = Object.values(expensesByDate).reduce((sum, v) => sum + v, 0);
+                const totalActual = totalSales - totalExpenses;
+                
+                // We don't need a separate table - transactions are already displayed
+                // Just update the summary
+                updateSummary();
+                
+            } catch (err) {
+                console.error('Error loading sales data:', err);
+                document.getElementById('salesTable').innerHTML = '<p style="color:red;">Error loading sales data.</p>';
+            }
+        }
+
+        function updateCombinedSummary(sales, containers, expenses, actual) {
+            document.getElementById('totalSalesDisplay').textContent = '₱' + sales.toFixed(2);
+            document.getElementById('totalContainersDisplay').textContent = containers;
+            document.getElementById('totalExpensesDisplay').textContent = '₱' + expenses.toFixed(2);
+            document.getElementById('actualSalesDisplay').textContent = '₱' + actual.toFixed(2);
+        }
+
+        // ============ SAVE DAILY SALES ============
+        async function saveDailySales() {
+            const date = document.getElementById('salesDate').value;
+            if (!date) {
+                showMessage('Please select a date.', 'error');
+                return;
+            }
+
+            // Check if there are transactions for this date
+            if (currentTransactions.length === 0) {
+                showMessage('No transactions found for this date. Please record transactions first.', 'error');
+                return;
+            }
+
+            // Get expenses
+            const expenses = {
+                shop_in_charge: document.getElementById('shopInCharge').value,
+                washer: document.getElementById('washer').value,
+                driver: document.getElementById('driver').value,
+                driver_asst: document.getElementById('driverAsst').value,
+                ulam: parseFloat(document.getElementById('ulam').value) || 0,
+                gas: parseFloat(document.getElementById('gas').value) || 0,
+                other: parseFloat(document.getElementById('otherExpenses').value) || 0
+            };
+
+            // Get KM readings
+            const km = {
+                tds: parseFloat(document.getElementById('tdsReading').value) || 0,
+                start_km: parseFloat(document.getElementById('startKm').value) || 0,
+                end_km: parseFloat(document.getElementById('endKm').value) || 0
+            };
+
+            // Prepare orders from transactions
+            const orders = currentTransactions.map(t => ({
+                customer_id: t.customer_id,
+                customer_name: t.customer_name,
+                container_id: t.container_id,
+                shape: t.shape,
+                type: t.type || 'refill',
+                quantity: t.quantity || 1,
+                price: getContainerPrice(t)
+            }));
+
+            try {
+                const res = await fetch('/api/sales/daily', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        date: date,
+                        orders: orders,
+                        expenses: expenses,
+                        km: km
+                    })
+                });
+
+                const data = await res.json();
+                if (data.success) {
+                    showMessage('✅ Daily sales saved successfully!', 'success');
+                    // Reload data to show updated expenses
+                    await loadDailySalesData(date);
+                    await loadSalesData();
+                } else {
+                    showMessage(data.error || 'Failed to save.', 'error');
+                }
+            } catch (err) {
+                showMessage('Connection error.', 'error');
+            }
+        }
+
+        // ============ CLEAR FORM ============
+        async function clearForm() {
+            const date = document.getElementById('salesDate').value;
+            if (!date) {
+                showMessage('Please select a date first.', 'error');
+                return;
+            }
+            
+            // Confirm before clearing
+            if (!confirm('Clear all data for ' + date + '? This action cannot be undone.')) {
+                return;
+            }
+            
+            // Clear the form fields first
+            document.getElementById('tdsReading').value = '';
+            document.getElementById('startKm').value = '';
+            document.getElementById('endKm').value = '';
+            document.getElementById('kmUsed').value = '';
+            document.getElementById('shopInCharge').value = '';
+            document.getElementById('washer').value = '';
+            document.getElementById('driver').value = '';
+            document.getElementById('driverAsst').value = '';
+            document.getElementById('ulam').value = '0';
+            document.getElementById('gas').value = '0';
+            document.getElementById('otherExpenses').value = '0';
+            
+            // Clear transactions
+            currentTransactions = [];
+            document.getElementById('transactionsTable').innerHTML = '<p class="empty">No transactions</p>';
+            document.getElementById('transactionCount').textContent = '0 transactions';
+            updateSummary();
+            
+            try {
+                // Delete data from database
+                const res = await fetch('/api/sales/daily/' + date, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include'
+                });
+                
+                const data = await res.json();
+                if (data.success) {
+                    showMessage('✅ Data cleared for ' + date, 'success');
+                } else {
+                    showMessage(data.error || 'Failed to clear data.', 'error');
+                }
+            } catch (err) {
+                showMessage('Connection error.', 'error');
+            }
+        }
+
+        // ============ MESSAGE DISPLAY ============
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(() => { msg.className = 'message'; }, 5000);
+        }
+
+        // ============ LOGOUT ============
+        function logout() {
+            fetch('/api/logout', { method: 'POST', credentials: 'include' })
+                .then(() => window.location.replace('/login.html'))
+                .catch(() => window.location.replace('/login.html'));
+        }
+
+        // ============ AUTH CHECK ============
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth', { credentials: 'include' });
+                const data = await res.json();
+                if (!data.authenticated) { window.location.replace('/login.html'); return; }
+                document.getElementById('usernameDisplay').textContent = data.username;
+                const badge = document.getElementById('roleBadge');
+                badge.textContent = data.role === 'owner' ? 'Admin' : 'Manager';
+                badge.className = 'role-badge ' + (data.role === 'owner' ? 'role-admin' : 'role-manager');
+            } catch (err) {
+                window.location.replace('/login.html');
+            }
+        }
+
+        // ============ INITIALIZATION ============
+        // Set default date
+        setDefaultDate();
+
+        // Event listeners
+        document.getElementById('salesDate').onchange = function() {
+            updateDay();
+            loadAllData();
+        };
+
+        document.getElementById('startKm').oninput = function() {
+            calculateKmUsed();
+        };
+
+        document.getElementById('endKm').oninput = function() {
+            calculateKmUsed();
+        };
+
+        // Load all data
+        loadAllData();
+        loadSalesData();
+        checkAuth();
+
+        // Also reload when expenses change
+        document.getElementById('ulam').onchange = updateSummary;
+        document.getElementById('gas').onchange = updateSummary;
+        document.getElementById('otherExpenses').onchange = updateSummary;
+    </script>
+</body>
+</html>

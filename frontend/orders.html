@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Daily Orders - Water Refilling</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; font-size: 16px; line-height: 1.6; }
+        .header { background: #ffffff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2c3e50; flex-wrap: wrap; gap: 10px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header h1 { font-size: 26px; color: #2c3e50; margin: 0; }
+        .role-badge { padding: 2px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .role-admin { background: #dc3545; color: white; }
+        .role-manager { background: #28a745; color: white; }
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .nav-links a { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; }
+        .nav-links a:hover { background: #d5dbe3; }
+        .nav-links a.active { background: #2c3e50; color: white; }
+        .logout { cursor: pointer; padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; }
+        .logout:hover { background: #c82333; }
+        .container { max-width: 1400px; margin: 25px auto; padding: 0 20px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 2px solid #e8ecf1; }
+        .card h2 { color: #2c3e50; font-size: 22px; margin-bottom: 15px; }
+        .form-row { display: flex; gap: 15px; flex-wrap: wrap; align-items: end; }
+        .form-group { flex: 1; min-width: 120px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 14px; }
+        .form-group select, .form-group input { width: 100%; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; background: #f7f9fc; box-sizing: border-box; }
+        .btn { padding: 10px 20px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-sm { padding: 6px 14px; font-size: 14px; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: #2c3e50; color: white; padding: 10px 8px; text-align: center; font-size: 13px; }
+        td { padding: 10px 8px; border-bottom: 1px solid #e8ecf1; text-align: center; color: #1a1a1a; }
+        tr:hover { background: #f7f9fc; }
+        .zero { color: #dc3545; font-weight: bold; }
+        .total-zero { background: #ffebee; }
+        .message { padding: 12px; border-radius: 8px; margin: 10px 0; display: none; font-size: 16px; }
+        .message.success { background: #d4edda; color: #155724; display: block; }
+        .message.error { background: #f8d7da; color: #721c24; display: block; }
+        .empty { color: #888; font-style: italic; }
+        .container-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; background: #e8ecf1; }
+        .note { color: #888; font-size: 14px; margin: 10px 0; }
+        .highlight { color: #dc3545; font-weight: bold; }
+        .customer-name { text-align: left; font-weight: bold; }
+        .week-nav { 
+            display: flex; 
+            gap: 10px; 
+            align-items: center; 
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: #f7f9fc;
+            border-radius: 8px;
+            border: 1px solid #e8ecf1;
+        }
+        .week-nav .week-label {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+            flex: 1;
+            min-width: 200px;
+        }
+        .week-nav .btn-group {
+            display: flex;
+            gap: 5px;
+        }
+        
+        /* Pagination Styles */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .pagination-info {
+            color: #555;
+            font-size: 14px;
+        }
+        .pagination-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .pagination-buttons .btn {
+            min-width: 40px;
+            text-align: center;
+        }
+        .pagination-buttons .btn.active {
+            background: #2c3e50;
+            color: white;
+            cursor: default;
+        }
+        .pagination-buttons .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .page-size-selector {
+            padding: 6px 12px;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f7f9fc;
+        }
+        .pagination-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content { display: none; position: absolute; background: #ffffff; min-width: 180px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); border-radius: 8px; z-index: 1000; border: 1px solid #e8ecf1; top: 100%; left: 0; margin-top: 2px; }
+        .dropdown-content a { color: #333; padding: 10px 16px; text-decoration: none; display: block; font-size: 15px; font-weight: normal; background: transparent; border: none; border-radius: 0; }
+        .dropdown-content a:hover { background: #f0f2f5; color: #2c3e50; }
+        .dropdown:hover .dropdown-content { display: block; }
+        .dropdown .dropbtn { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; cursor: pointer; }
+        .dropdown .dropbtn:hover { background: #d5dbe3; }
+        
+        @media (max-width: 768px) {
+            body { font-size: 15px; }
+            .header h1 { font-size: 22px; }
+            .nav-links a { font-size: 14px; padding: 6px 10px; }
+            table { font-size: 12px; }
+            th, td { padding: 6px 4px; font-size: 11px; }
+            .week-nav { flex-direction: column; align-items: stretch; }
+            .week-nav .week-label { text-align: center; }
+            .week-nav .btn-group { justify-content: center; }
+            .form-group { min-width: 100%; }
+            .pagination { flex-direction: column; align-items: center; }
+            .pagination-top { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Water Refilling App</h1>
+            <span id="roleBadge" class="role-badge"></span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/inventory.html">Inventory</a>
+            <div class="dropdown">
+                <span class="dropbtn">Customer ▼</span>
+                <div class="dropdown-content">
+                    <a href="/customers.html">Customers</a>
+                    <a href="/orders.html" class="active">Orders</a>
+                </div>
+            </div>
+            <div class="dropdown">
+                <span class="dropbtn">Transactions ▼</span>
+                <div class="dropdown-content">
+                    <a href="/transactions.html">Transactions</a>
+                    <a href="/sales.html">Sales</a>
+                    <a href="/reports.html">Reports</a>
+                </div>
+            </div>
+            <span id="usernameDisplay" style="font-size:14px;color:#555;"></span>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Record Daily Order</h2>
+            <div id="message" class="message"></div>
+            <form id="orderForm" class="form-row">
+                <div class="form-group">
+                    <label>Customer</label>
+                    <select id="customerSelect" required>
+                        <option value="">Select Customer</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Day</label>
+                    <select id="orderDay" required>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" id="orderQuantity" min="1" value="1" required>
+                </div>
+                <div class="form-group" style="flex:0 0 auto;">
+                    <button type="submit" class="btn btn-success">Save Order</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Weekly Order Summary</h2>
+            
+            <!-- Week Navigation -->
+            <div class="week-nav">
+                <div class="week-label" id="weekDisplay">Loading week...</div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(-1)">← Prev</button>
+                    <button class="btn btn-primary btn-sm" onclick="navigateWeek(0)">Current</button>
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(1)">Next →</button>
+                </div>
+            </div>
+            
+            <!-- Pagination Controls -->
+            <div class="pagination-top">
+                <div>
+                    <label style="font-size: 14px; font-weight: bold;">Show:</label>
+                    <select id="pageSizeSelect" class="page-size-selector" onchange="changePageSize()">
+                        <option value="10" selected>10 per page</option>
+                        <option value="25">25 per page</option>
+                        <option value="50">50 per page</option>
+                        <option value="100">100 per page</option>
+                    </select>
+                </div>
+                <div>
+                    <span style="font-size: 14px; color: #555;" id="orderCount">Loading...</span>
+                </div>
+            </div>
+            
+            <p class="note">
+                <span class="highlight">Red highlighted row</span> = Customer has ZERO orders this week
+            </p>
+            <div id="ordersTable" class="table-wrapper">
+                <p>Loading...</p>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="pagination" id="paginationControls">
+                <div class="pagination-info" id="paginationInfo">Showing 0-0 of 0</div>
+                <div class="pagination-buttons" id="paginationButtons"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Day mapping matching JavaScript's getDay() (Sunday=0, Monday=1, etc.)
+        const dayMap = {'Sunday': 0, 'Monday': 1, 'Tuesday': 2, 'Wednesday': 3, 'Thursday': 4, 'Friday': 5, 'Saturday': 6};
+        
+        // Week navigation
+        let currentWeekOffset = 0;
+        
+        // Pagination variables
+        let currentPage = 1;
+        let pageSize = 10;
+        let allOrderData = [];
+        let totalOrders = 0;
+        
+        function getWeekDates(offset = 0) {
+            const today = new Date();
+            const day = today.getDay();
+            const diff = today.getDate() - day + (day === 0 ? -6 : 1);
+            const monday = new Date(today);
+            monday.setDate(diff + (offset * 7));
+            
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            
+            return {
+                start: monday.toISOString().split('T')[0],
+                end: sunday.toISOString().split('T')[0],
+                monday: monday,
+                sunday: sunday
+            };
+        }
+        
+        function formatWeekDisplay(week) {
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            const startStr = week.monday.toLocaleDateString('en-US', options);
+            const endStr = week.sunday.toLocaleDateString('en-US', options);
+            return 'Week: ' + startStr + ' - ' + endStr;
+        }
+        
+        function navigateWeek(offset) {
+            if (offset === 0) {
+                currentWeekOffset = 0;
+            } else {
+                currentWeekOffset += offset;
+            }
+            if (currentWeekOffset < -52) currentWeekOffset = -52;
+            if (currentWeekOffset > 52) currentWeekOffset = 52;
+            loadOrders();
+        }
+        
+        // Load customers and orders
+        loadCustomers();
+        loadOrders();
+
+        // Handle form submission
+        document.getElementById('orderForm').onsubmit = async function(e) {
+            e.preventDefault();
+
+            const customer_id = document.getElementById('customerSelect').value;
+            const dayName = document.getElementById('orderDay').value;
+            const quantity = parseInt(document.getElementById('orderQuantity').value) || 0;
+
+            if (!customer_id) {
+                showMessage('Please select a customer.', 'error');
+                return;
+            }
+
+            if (quantity <= 0) {
+                showMessage('Please enter a quantity greater than 0.', 'error');
+                return;
+            }
+
+            const targetDay = dayMap[dayName];
+
+            const week = getWeekDates(currentWeekOffset);
+            const monday = new Date(week.monday);
+            
+            const daysFromMonday = targetDay - 1;
+            const targetDate = new Date(monday);
+            targetDate.setDate(monday.getDate() + daysFromMonday);
+
+            const dateStr = targetDate.toISOString().split('T')[0];
+
+            try {
+                const res = await fetch('/api/daily-orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ 
+                        customer_id, 
+                        order_date: dateStr, 
+                        quantity, 
+                        notes: '' 
+                    })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showMessage('✅ Success - ' + quantity + ' units saved for ' + dayName + ' (' + dateStr + ')!', 'success');
+                    document.getElementById('orderQuantity').value = '1';
+                    // Reset to first page to show new order
+                    currentPage = 1;
+                    loadOrders();
+                } else {
+                    showMessage(data.error || 'Failed to save.', 'error');
+                }
+            } catch (err) {
+                showMessage('Connection error.', 'error');
+            }
+        };
+
+        async function loadCustomers() {
+            try {
+                const res = await fetch('/api/customers', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const data = await res.json();
+                const select = document.getElementById('customerSelect');
+                select.innerHTML = '<option value="">Select Customer</option>';
+                data.forEach(function(c) {
+                    select.innerHTML += '<option value="' + c.id + '">' + c.name + '</option>';
+                });
+            } catch (err) {
+                document.getElementById('customerSelect').innerHTML = '<option value="">Error loading customers</option>';
+            }
+        }
+
+        async function loadOrders() {
+            const week = getWeekDates(currentWeekOffset);
+            
+            document.getElementById('weekDisplay').textContent = formatWeekDisplay(week);
+            
+            try {
+                const res = await fetch('/api/daily-orders?week_start=' + week.start, { 
+                    credentials: 'include',
+                    headers: { 'Accept': 'application/json' }
+                });
+                
+                if (res.status === 401) { 
+                    window.location.href = '/login.html'; 
+                    return; 
+                }
+                
+                const data = await res.json();
+                
+                // Sort data: customers with orders first, then by weekly_total descending
+                // This puts customers with orders at the top, and highest totals first
+                allOrderData = data.sort((a, b) => {
+                    // First, prioritize customers with orders (weekly_total > 0)
+                    const aHasOrder = (a.weekly_total || 0) > 0;
+                    const bHasOrder = (b.weekly_total || 0) > 0;
+                    
+                    if (aHasOrder && !bHasOrder) return -1;
+                    if (!aHasOrder && bHasOrder) return 1;
+                    
+                    // If both have orders or both don't, sort by weekly_total descending
+                    return (b.weekly_total || 0) - (a.weekly_total || 0);
+                });
+                
+                totalOrders = allOrderData.length;
+                document.getElementById('orderCount').textContent = `Total: ${totalOrders} customers`;
+                
+                // Reset to first page when loading new week
+                currentPage = 1;
+                renderPage(currentPage);
+            } catch (err) {
+                console.error('Error loading orders:', err);
+                document.getElementById('ordersTable').innerHTML = '<p style="color:red;">Error loading orders.</p>';
+            }
+        }
+
+        function renderPage(page) {
+            const start = (page - 1) * pageSize;
+            const end = Math.min(start + pageSize, totalOrders);
+            const pageData = allOrderData.slice(start, end);
+            
+            const container = document.getElementById('ordersTable');
+            
+            if (!pageData || pageData.length === 0) {
+                container.innerHTML = '<p class="empty">No orders data for this week.</p>';
+                document.getElementById('paginationControls').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('paginationControls').style.display = 'flex';
+
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+            let html = '<table><thead><tr>';
+            html += '<th>#</th>';
+            html += '<th>Customer</th>';
+            html += '<th>Container</th>';
+            html += '<th>Mon</th>';
+            html += '<th>Tue</th>';
+            html += '<th>Wed</th>';
+            html += '<th>Thu</th>';
+            html += '<th>Fri</th>';
+            html += '<th>Sat</th>';
+            html += '<th>Weekly Total</th>';
+            html += '</tr></thead><tbody>';
+
+            pageData.forEach(function(row, index) {
+                const total = row.weekly_total || 0;
+                const isZero = total === 0;
+                const rowClass = isZero ? 'total-zero' : '';
+                const rowNumber = start + index + 1;
+
+                html += '<tr class="' + rowClass + '">';
+                html += '<td>' + rowNumber + '</td>';
+                html += '<td class="customer-name">' + (row.customer_name || 'Unknown') + '</td>';
+                html += '<td><span class="container-badge">' + (row.container || '-') + '</span></td>';
+
+                days.forEach(function(day) {
+                    const amount = row[day] || 0;
+                    html += '<td>' + (amount > 0 ? amount : '-') + '</td>';
+                });
+
+                html += '<td><strong class="' + (isZero ? 'zero' : '') + '">' + total + '</strong></td>';
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+            
+            // Update pagination info
+            document.getElementById('paginationInfo').textContent = 
+                `Showing ${start + 1}-${end} of ${totalOrders} customers`;
+            
+            // Render pagination buttons
+            renderPaginationButtons(page);
+        }
+
+        function renderPaginationButtons(currentPage) {
+            const totalPages = Math.ceil(totalOrders / pageSize);
+            const container = document.getElementById('paginationButtons');
+            
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            
+            // Previous button
+            html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>«</button>`;
+            
+            // Page numbers
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+            
+            // Always show first page
+            if (startPage > 1) {
+                html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(1)">1</button>`;
+                if (startPage > 2) {
+                    html += `<span style="padding: 0 5px;">...</span>`;
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="btn ${i === currentPage ? 'btn-primary active' : 'btn-secondary'} btn-sm" onclick="goToPage(${i})">${i}</button>`;
+            }
+            
+            // Always show last page
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    html += `<span style="padding: 0 5px;">...</span>`;
+                }
+                html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            // Next button
+            html += `<button class="btn btn-secondary btn-sm" onclick="goToPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>»</button>`;
+            
+            container.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            const totalPages = Math.ceil(totalOrders / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderPage(currentPage);
+            // Scroll to table
+            document.getElementById('ordersTable').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+            currentPage = 1;
+            renderPage(currentPage);
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(function() { 
+                msg.className = 'message'; 
+            }, 4000);
+        }
+
+        function logout() {
+            fetch('/api/logout', { method: 'POST', credentials: 'include' })
+                .then(function() { 
+                    window.location.replace('/login.html'); 
+                })
+                .catch(function() { 
+                    window.location.replace('/login.html'); 
+                });
+        }
+
+        checkAuth();
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth', { credentials: 'include' });
+                const data = await res.json();
+                if (!data.authenticated) { window.location.replace('/login.html'); return; }
+                document.getElementById('usernameDisplay').textContent = data.username;
+                const badge = document.getElementById('roleBadge');
+                badge.textContent = data.role === 'owner' ? 'Admin' : 'Manager';
+                badge.className = 'role-badge ' + (data.role === 'owner' ? 'role-admin' : 'role-manager');
+            } catch (err) {
+                window.location.replace('/login.html');
+            }
+        }
+    </script>
+</body>
+</html>

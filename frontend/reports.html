@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Reports - Water Refilling</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; color: #1a1a1a; font-size: 16px; line-height: 1.6; }
+        .header { background: #ffffff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2c3e50; flex-wrap: wrap; gap: 10px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header h1 { font-size: 26px; color: #2c3e50; margin: 0; }
+        .role-badge { padding: 2px 12px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .role-admin { background: #dc3545; color: white; }
+        .role-manager { background: #28a745; color: white; }
+        .nav-links { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+        .nav-links a { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; }
+        .nav-links a:hover { background: #d5dbe3; }
+        .nav-links a.active { background: #2c3e50; color: white; }
+        .logout { cursor: pointer; padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; }
+        .logout:hover { background: #c82333; }
+        .container { max-width: 1400px; margin: 25px auto; padding: 0 20px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 2px solid #e8ecf1; }
+        .card h2 { color: #2c3e50; font-size: 22px; margin-bottom: 15px; }
+        .card h3 { color: #2c3e50; font-size: 18px; margin-bottom: 10px; }
+        .btn { padding: 8px 16px; font-size: 14px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-sm { padding: 6px 14px; font-size: 13px; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+
+        .week-nav {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: #f7f9fc;
+            border-radius: 8px;
+            border: 1px solid #e8ecf1;
+        }
+        .week-nav .week-label {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2c3e50;
+            flex: 1;
+            min-width: 200px;
+        }
+        .week-nav .btn-group {
+            display: flex;
+            gap: 5px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .summary-card {
+            background: #f7f9fc;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #e8ecf1;
+            text-align: center;
+        }
+        .summary-card .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .summary-card .number.blue { color: #2196F3; }
+        .summary-card .number.yellow { color: #FFC107; }
+        .summary-card .number.grey { color: #6c757d; }
+        .summary-card .label {
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+        }
+
+        table {
+            width: 100%;
+            background: #ffffff;
+            border-collapse: collapse;
+            border-radius: 12px;
+            overflow: hidden;
+            font-size: 15px;
+        }
+        th {
+            background: #2c3e50;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-size: 14px;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e8ecf1;
+            color: #1a1a1a;
+        }
+        tr:hover { background: #f7f9fc; }
+
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        .badge-rent { background: #2196F3; color: white; }
+        .badge-refill { background: #FFC107; color: #333; }
+
+        .empty {
+            color: #888;
+            font-style: italic;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+            font-size: 16px;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-content { display: none; position: absolute; background: #ffffff; min-width: 180px; box-shadow: 0 8px 16px rgba(0,0,0,0.15); border-radius: 8px; z-index: 1000; border: 1px solid #e8ecf1; top: 100%; left: 0; margin-top: 2px; }
+        .dropdown-content a { color: #333; padding: 10px 16px; text-decoration: none; display: block; font-size: 15px; font-weight: normal; background: transparent; border: none; border-radius: 0; }
+        .dropdown-content a:hover { background: #f0f2f5; color: #2c3e50; }
+        .dropdown:hover .dropdown-content { display: block; }
+        .dropdown .dropbtn { color: #2c3e50; text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; background: #f0f2f5; border: 2px solid transparent; cursor: pointer; }
+        .dropdown .dropbtn:hover { background: #d5dbe3; }
+
+        .export-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e8ecf1;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .legend-bar {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .legend-bar .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+        .legend-bar .color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 768px) {
+            body { font-size: 15px; }
+            .header h1 { font-size: 22px; }
+            .nav-links a { font-size: 14px; padding: 6px 10px; }
+            .summary-grid { grid-template-columns: 1fr 1fr; }
+            .week-nav { flex-direction: column; align-items: stretch; }
+            .week-nav .week-label { text-align: center; }
+            .week-nav .btn-group { justify-content: center; }
+            .chart-container { height: 250px; }
+            .export-section { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Water Refilling App</h1>
+            <span id="roleBadge" class="role-badge"></span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/inventory.html">Inventory</a>
+            <div class="dropdown">
+                <span class="dropbtn">Customer</span>
+                <div class="dropdown-content">
+                    <a href="/customers.html">Customers</a>
+                    <a href="/orders.html">Orders</a>
+                </div>
+            </div>
+            <div class="dropdown">
+                <span class="dropbtn">Transactions</span>
+                <div class="dropdown-content">
+                    <a href="/transactions.html">Transactions</a>
+                    <a href="/sales.html">Sales</a>
+                    <a href="/reports.html" class="active">Reports</a>
+                </div>
+            </div>
+            <span id="usernameDisplay" style="font-size:14px;color:#555;"></span>
+            <button class="logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="message" class="message"></div>
+
+        <!-- Week Navigation -->
+        <div class="card">
+            <div class="week-nav">
+                <div class="week-label" id="weekDisplay">Loading week...</div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(-1)">Prev</button>
+                    <button class="btn btn-primary btn-sm" onclick="navigateWeek(0)">Current</button>
+                    <button class="btn btn-secondary btn-sm" onclick="navigateWeek(1)">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="card">
+            <h2>Transaction Summary</h2>
+            <div class="summary-grid" id="summaryGrid">
+                <div class="summary-card">
+                    <div class="number blue" id="totalSales">0.00</div>
+                    <div class="label">Total Sales</div>
+                </div>
+                <div class="summary-card">
+                    <div class="number grey" id="totalContainers">0</div>
+                    <div class="label">Total Containers</div>
+                </div>
+                <div class="summary-card">
+                    <div class="number blue" id="rentCount">0</div>
+                    <div class="label">Rent</div>
+                </div>
+                <div class="summary-card">
+                    <div class="number yellow" id="refillCount">0</div>
+                    <div class="label">Refill</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Separate Chart -->
+        <div class="card">
+            <h3>Daily Transaction Volume</h3>
+            <div class="legend-bar">
+                <div class="legend-item">
+                    <div class="color-box" style="background:#2196F3;"></div>
+                    Rent
+                </div>
+                <div class="legend-item">
+                    <div class="color-box" style="background:#FFC107;"></div>
+                    Refill
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="volumeChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Daily Details Table -->
+        <div class="card">
+            <h3>Daily Details</h3>
+            <div id="dailyTable">
+                <p class="empty">Loading data...</p>
+            </div>
+
+            <!-- Export Buttons -->
+            <div class="export-section">
+                <button class="btn btn-success" onclick="exportCSV()">Export CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PRICE_PER_CONTAINER = 30.00;
+        let currentWeekOffset = 0;
+        let volumeChart = null;
+        let allTransactions = [];
+
+        function getWeekDates(offset = 0) {
+            const today = new Date();
+            const day = today.getDay();
+            const diff = today.getDate() - day + (day === 0 ? -6 : 1);
+            const monday = new Date(today);
+            monday.setDate(diff + (offset * 7));
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            return {
+                start: monday.toISOString().split('T')[0],
+                end: sunday.toISOString().split('T')[0],
+                monday: monday,
+                sunday: sunday
+            };
+        }
+
+        function formatWeekDisplay(week) {
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            return 'Week: ' + week.monday.toLocaleDateString('en-US', options) + ' - ' + week.sunday.toLocaleDateString('en-US', options);
+        }
+
+        function navigateWeek(offset) {
+            if (offset === 0) {
+                currentWeekOffset = 0;
+            } else {
+                currentWeekOffset += offset;
+            }
+            if (currentWeekOffset < -52) currentWeekOffset = -52;
+            if (currentWeekOffset > 52) currentWeekOffset = 52;
+            loadReports();
+        }
+
+        async function loadReports() {
+            const week = getWeekDates(currentWeekOffset);
+            document.getElementById('weekDisplay').textContent = formatWeekDisplay(week);
+
+            try {
+                const res = await fetch('/api/transactions', { credentials: 'include' });
+                if (res.status === 401) { window.location.href = '/login.html'; return; }
+                const allData = await res.json();
+
+                // Filter by week
+                const weekData = allData.filter(t => {
+                    let txDate = t.date ? t.date.split(' ')[0] : '';
+                    return txDate >= week.start && txDate <= week.end;
+                });
+
+                allTransactions = weekData;
+
+                // Calculate totals
+                const totalSales = weekData.reduce((sum, t) => sum + (PRICE_PER_CONTAINER * (t.quantity || 1)), 0);
+                const totalContainers = weekData.reduce((sum, t) => sum + (t.quantity || 1), 0);
+                const rentCount = weekData.filter(t => t.type === 'rent').length;
+                const refillCount = weekData.filter(t => t.type === 'refill').length;
+
+                // Update summary cards
+                document.getElementById('totalSales').textContent = totalSales.toFixed(2);
+                document.getElementById('totalContainers').textContent = totalContainers;
+                document.getElementById('rentCount').textContent = rentCount;
+                document.getElementById('refillCount').textContent = refillCount;
+
+                // Update chart
+                updateChart(weekData);
+
+                // Update table
+                updateTable(weekData);
+
+            } catch (err) {
+                console.error('Error loading reports:', err);
+                document.getElementById('dailyTable').innerHTML = '<p style="color:red;">Error loading data.</p>';
+            }
+        }
+
+        function updateChart(data) {
+            const ctx = document.getElementById('volumeChart').getContext('2d');
+            if (volumeChart) {
+                volumeChart.destroy();
+            }
+
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+            const rentCounts = days.map(() => 0);
+            const refillCounts = days.map(() => 0);
+
+            data.forEach(t => {
+                if (t.date) {
+                    const date = new Date(t.date);
+                    const dayIndex = date.getDay();
+                    const mappedIndex = dayIndex === 0 ? 6 : dayIndex - 1;
+                    if (t.type === 'rent') {
+                        rentCounts[mappedIndex]++;
+                    } else {
+                        refillCounts[mappedIndex]++;
+                    }
+                }
+            });
+
+            volumeChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [
+                        {
+                            label: 'Rent',
+                            data: rentCounts,
+                            backgroundColor: '#2196F3',
+                            borderColor: '#1976D2',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Refill',
+                            data: refillCounts,
+                            backgroundColor: '#FFC107',
+                            borderColor: '#F9A825',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y + ' transactions';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTable(data) {
+            const container = document.getElementById('dailyTable');
+
+            if (data.length === 0) {
+                const week = getWeekDates(currentWeekOffset);
+                container.innerHTML = '<p class="empty">No transactions for this week</p>';
+                return;
+            }
+
+            // Group by date
+            const dailyData = {};
+            data.forEach(t => {
+                const date = t.date ? t.date.split(' ')[0] : 'Unknown';
+                if (!dailyData[date]) {
+                    dailyData[date] = { 
+                        count: 0, 
+                        containers: 0, 
+                        sales: 0,
+                        rent: 0,
+                        refill: 0
+                    };
+                }
+                dailyData[date].count++;
+                dailyData[date].containers += t.quantity || 1;
+                dailyData[date].sales += PRICE_PER_CONTAINER * (t.quantity || 1);
+                if (t.type === 'rent') {
+                    dailyData[date].rent++;
+                } else {
+                    dailyData[date].refill++;
+                }
+            });
+
+            const sortedDates = Object.keys(dailyData).sort();
+
+            let html = `<table>
+                <tr>
+                    <th>Date</th>
+                    <th>Transactions</th>
+                    <th>Containers</th>
+                    <th>Sales</th>
+                    <th>Rent</th>
+                    <th>Refill</th>
+                </tr>`;
+
+            sortedDates.forEach(date => {
+                const d = dailyData[date];
+                html += `<tr>
+                    <td><strong>${date}</strong></td>
+                    <td>${d.count}</td>
+                    <td>${d.containers}</td>
+                    <td>${d.sales.toFixed(2)}</td>
+                    <td><span class="badge badge-rent">${d.rent}</span></td>
+                    <td><span class="badge badge-refill">${d.refill}</span></td>
+                </tr>`;
+            });
+
+            // Total row
+            const totalCount = data.length;
+            const totalContainers = data.reduce((sum, t) => sum + (t.quantity || 1), 0);
+            const totalSales = data.reduce((sum, t) => sum + (PRICE_PER_CONTAINER * (t.quantity || 1)), 0);
+            const totalRent = data.filter(t => t.type === 'rent').length;
+            const totalRefill = data.filter(t => t.type === 'refill').length;
+
+            html += `<tr style="background: #f7f9fc; font-weight: bold; border-top: 2px solid #2c3e50;">
+                <td>TOTAL</td>
+                <td>${totalCount}</td>
+                <td>${totalContainers}</td>
+                <td>${totalSales.toFixed(2)}</td>
+                <td><span class="badge badge-rent">${totalRent}</span></td>
+                <td><span class="badge badge-refill">${totalRefill}</span></td>
+            </tr>`;
+
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        function exportCSV() {
+            if (allTransactions.length === 0) {
+                alert('No data to export.');
+                return;
+            }
+
+            let csv = 'Date,Customer,Type,Quantity,Price\n';
+            allTransactions.forEach(t => {
+                const price = PRICE_PER_CONTAINER * (t.quantity || 1);
+                const date = t.date ? t.date.split(' ')[0] : '';
+                csv += `${date},${t.customer_name || 'Unknown'},${t.type || 'refill'},${t.quantity || 1},${price.toFixed(2)}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const week = getWeekDates(currentWeekOffset);
+            a.href = url;
+            a.download = `report_${week.start}_to_${week.end}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            setTimeout(() => { msg.className = 'message'; }, 5000);
+        }
+
+        function logout() {
+            fetch('/api/logout', { method: 'POST', credentials: 'include' })
+                .then(() => window.location.replace('/login.html'))
+                .catch(() => window.location.replace('/login.html'));
+        }
+
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/check-auth', { credentials: 'include' });
+                const data = await res.json();
+                if (!data.authenticated) { window.location.replace('/login.html'); return; }
+                document.getElementById('usernameDisplay').textContent = data.username;
+                const badge = document.getElementById('roleBadge');
+                badge.textContent = data.role === 'owner' ? 'Admin' : 'Manager';
+                badge.className = 'role-badge ' + (data.role === 'owner' ? 'role-admin' : 'role-manager');
+                loadReports();
+            } catch (err) {
+                window.location.replace('/login.html');
+            }
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>

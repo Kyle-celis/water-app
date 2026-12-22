@@ -1,0 +1,14 @@
+cookies.txt
+*.log
+/BACKUPP
+*.tar.gz
+/backups/
+/data/
+__pycache__/
+node_modules/
+venv/
+.venv/
+.env
+*.db
+*.sqlite3
+backend/data/
